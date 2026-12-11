@@ -11,8 +11,8 @@ signal forma_mudou(nova_forma: Forma)
 @export var energia_maxima: float = 100.0
 
 @export_group("Movimento")
-@export var velocidade: float = 140.0
-@export var forca_pulo: float = -330.0
+@export var velocidade: float = 200.0
+@export var forca_pulo: float = -550.0
 
 @export_group("Ataque e Transformação")
 @export var dano_ataque: float = 10.0
@@ -59,6 +59,7 @@ var gravidade: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
 
 func _ready() -> void:
+	add_to_group("jogador")
 	vitalidade_atual = vitalidade_maxima
 	energia_atual = energia_maxima
 	colisao_ataque.disabled = true

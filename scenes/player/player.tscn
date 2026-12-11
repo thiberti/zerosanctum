@@ -3,15 +3,36 @@
 [ext_resource type="Script" uid="uid://bch3vaqmlvoji" path="res://scripts/player/player.gd" id="1_dovo2"]
 [ext_resource type="Texture2D" uid="uid://4vl8cion07ob" path="res://assets/sprites/player/zero_sheet.png" id="2_dovo2"]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_gmlin"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_dovo2"]
 atlas = ExtResource("2_dovo2")
 region = Rect2(0, 0, 118, 68)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gmlin"]
+atlas = ExtResource("2_dovo2")
+region = Rect2(118, 0, 118, 68)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lvxji"]
+atlas = ExtResource("2_dovo2")
+region = Rect2(236, 0, 118, 68)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p47bc"]
+atlas = ExtResource("2_dovo2")
+region = Rect2(354, 0, 118, 68)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_8afob"]
 animations = [{
 "frames": [{
 "duration": 1.0,
+"texture": SubResource("AtlasTexture_dovo2")
+}, {
+"duration": 1.0,
 "texture": SubResource("AtlasTexture_gmlin")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lvxji")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p47bc")
 }],
 "loop": 1,
 "name": &"default",
@@ -32,6 +53,7 @@ script = ExtResource("1_dovo2")
 position = Vector2(0, -12)
 scale = Vector2(2, 2)
 sprite_frames = SubResource("SpriteFrames_8afob")
+frame_progress = 0.112829916
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1945716262]
 position = Vector2(-1.1920929e-06, 1.7881393e-06)

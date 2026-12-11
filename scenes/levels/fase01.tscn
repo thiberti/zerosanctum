@@ -34,4 +34,4 @@ metadata/_edit_use_anchors_ = true
 [node name="HUD" parent="." unique_id=101759343 instance=ExtResource("3_4ortr")]
 
 [node name="Inimigo" parent="." unique_id=491248277 instance=ExtResource("4_4ortr")]
-position = Vector2(378, 577)
+position = Vector2(1131, 561)
