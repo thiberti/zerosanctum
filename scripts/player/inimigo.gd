@@ -3,16 +3,17 @@ extends CharacterBody2D
 @export var vida_maxima: float = 30.0
 @export var velocidade: float = 50.0
 @export var velocidade_perseguicao: float = 80.0
-@export var alcance_visao: float = 260.0
-@export var dano_contato: float = 5.0
+@export var alcance_visao: float = 180.0
 @export var dano_ataque: float = 15.0
 @export var alcance_ataque: float = 70.0
 @export var tempo_recarga: float = 1.2
 
-# Ligue para ver no painel Output por que ele virou (depois pode desligar)
-const DEPURAR := true
-# Distância à frente onde ele procura chão (aumente se ele cair nas bordas)
+# Ligue para ver no painel Output por que ele virou
+const DEPURAR := false
+# Distância à frente onde ele procura chão
 const DISTANCIA_BORDA := 28.0
+# Quadro da animação "atacar" em que a garra acerta (0 a 3)
+const FRAME_GOLPE := 2
 
 # --- Spritesheet: células de 150x117, uma animação por linha ---
 const SHEET := preload("res://assets/sprites/inimigos/inimigo.png")
@@ -32,7 +33,9 @@ var vida_atual: float
 var direcao: float = -1.0
 var recarga: float = 0.0
 var tempo_virada: float = 0.0
+var em_perseguicao: bool = false
 var atacando: bool = false
+var golpe_dado: bool = false
 var machucado: bool = false
 var morrendo: bool = false
 var gravidade: float = ProjectSettings.get_setting("physics/2d/default_gravity")
@@ -44,6 +47,7 @@ var gravidade: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 func _ready() -> void:
 	vida_atual = vida_maxima
 	_montar_animacoes()
+	sprite.frame_changed.connect(_ao_mudar_quadro)
 	_virar(direcao)
 
 
@@ -85,51 +89,55 @@ func _physics_process(delta: float) -> void:
 	recarga = maxf(recarga - delta, 0.0)
 	tempo_virada = maxf(tempo_virada - delta, 0.0)
 
-	var perseguindo := false
+	# --- Percepção do jogador ---
 	var jogador := get_tree().get_first_node_in_group("jogador")
+	var dx: float = 0.0
+	var dy: float = 999.0
 	if jogador:
-		var dx: float = jogador.global_position.x - global_position.x
-		var dy: float = absf(jogador.global_position.y - global_position.y)
-		if absf(dx) < alcance_ataque and dy < 60.0:
-			# Perto o bastante: ataca ou espera a recarga
-			if absf(dx) > 4.0:
-				_virar(signf(dx))
-			velocity.x = 0.0
-			move_and_slide()
-			if recarga <= 0.0:
-				_atacar()
-			else:
-				_tocar("parado")
-				_dano_de_contato()
-			return
-		elif absf(dx) < alcance_visao and dy < 80.0:
-			perseguindo = true
+		dx = jogador.global_position.x - global_position.x
+		dy = absf(jogador.global_position.y - global_position.y)
+		# Vê à frente; atrás só percebe se estiver bem perto
+		var ve: bool = absf(dx) < alcance_visao and dy < 80.0 \
+			and (dx * direcao > 0.0 or absf(dx) < 80.0)
+		if ve:
+			em_perseguicao = true
+		elif absf(dx) > alcance_visao * 1.5 or dy > 120.0:
+			em_perseguicao = false
+	else:
+		em_perseguicao = false
+
+	# --- Perto o bastante: ataca (ou espera a recarga) ---
+	if jogador and absf(dx) < alcance_ataque and dy < 60.0:
+		if absf(dx) > 4.0:
 			_virar(signf(dx))
+		velocity.x = 0.0
+		move_and_slide()
+		if recarga <= 0.0:
+			_atacar()
+		else:
+			_tocar("parado")
+		return
+
+	# --- Persegue o jogador ---
+	if em_perseguicao and absf(dx) > 4.0:
+		_virar(signf(dx))
 
 	var borda := is_on_floor() and not _ha_chao_a_frente()
 
-	if perseguindo and borda:
+	if em_perseguicao and borda:
 		velocity.x = 0.0 # não se joga em buracos
 		_tocar("parado")
 	else:
-		velocity.x = direcao * (velocidade_perseguicao if perseguindo else velocidade)
+		velocity.x = direcao * (velocidade_perseguicao if em_perseguicao else velocidade)
 		_tocar("andar")
 	move_and_slide()
 
-	# Patrulha: vira na parede ou na beira do chão
-	if not perseguindo and tempo_virada <= 0.0 and (is_on_wall() or borda):
+	# --- Patrulha: vira na parede ou na beira do chão ---
+	if not em_perseguicao and tempo_virada <= 0.0 and (is_on_wall() or borda):
 		if DEPURAR:
 			print("Inimigo virou por: ", "BORDA" if borda else "PAREDE")
 		_virar(-direcao)
 		tempo_virada = 0.5
-
-	_dano_de_contato()
-
-
-func _dano_de_contato() -> void:
-	for corpo in area_dano.get_overlapping_bodies():
-		if corpo.has_method("receber_dano"):
-			corpo.receber_dano(dano_contato)
 
 
 func _virar(sentido: float) -> void:
@@ -146,15 +154,18 @@ func _tocar(nome: String) -> void:
 
 func _atacar() -> void:
 	atacando = true
+	golpe_dado = false
 	recarga = tempo_recarga
 	sprite.play("atacar")
-	await get_tree().create_timer(0.25).timeout # momento da garrada
-	if morrendo or machucado:
-		atacando = false
-		return
-	_aplicar_golpe()
 	await sprite.animation_finished
 	atacando = false
+
+
+# O dano é aplicado exatamente no quadro em que a garra acerta
+func _ao_mudar_quadro() -> void:
+	if sprite.animation == "atacar" and sprite.frame == FRAME_GOLPE and not golpe_dado:
+		golpe_dado = true
+		_aplicar_golpe()
 
 
 func _aplicar_golpe() -> void:
